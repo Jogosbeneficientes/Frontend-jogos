@@ -1,7 +1,7 @@
-import { FundraiserForm } from '@/presentation/features/fundraising/FundraiserForm';
+import { AdminCampaignNotice } from '@/presentation/components/ui/AdminCampaignNotice';
 
 export const metadata = { title: 'Criar vaquinha | Casa São Domingos Sávio' };
 
 export default function Page() {
-  return <FundraiserForm />;
+  return <AdminCampaignNotice campaign="vaquinha" returnTo="/vaquinha" />;
 }

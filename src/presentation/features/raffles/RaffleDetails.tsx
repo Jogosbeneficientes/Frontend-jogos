@@ -28,7 +28,7 @@ export function RaffleDetails({ raffle }: { raffle: Raffle }) {
   const { selected, toggle, isSelected } = useNumberSelection();
   const form = useParticipantForm();
   const checkout = useCheckout();
-  const closed = isClosed(raffle.closesAt);
+  const closed = isClosed(raffle.closesAt) || raffle.purchasable === false;
 
   const numberClass = (n: number) =>
     !isNumberAvailable(raffle, n) || closed ? 'number unavailable' : isSelected(n) ? 'number selected' : 'number';
@@ -50,7 +50,7 @@ export function RaffleDetails({ raffle }: { raffle: Raffle }) {
             <p>{raffle.description}</p>
             <div className="detail-facts">
               <span><b>{formatCurrency(raffle.price)}</b><small>Por número</small></span>
-              <span><b>{raffle.total}</b><small>Números disponíveis no modelo</small></span>
+              <span><b>{raffle.total}</b><small>Números na rifa</small></span>
               <span><b>{formatDate(raffle.closesAt)}</b><small>{closed ? 'Encerrada em' : 'Encerra em'}</small></span>
             </div>
             <ul className="detail-extra">
@@ -70,7 +70,7 @@ export function RaffleDetails({ raffle }: { raffle: Raffle }) {
                 key={n}
                 type="button"
                 disabled={!isNumberAvailable(raffle, n) || closed}
-                aria-label={isNumberAvailable(raffle, n) ? `Selecionar número ${n}` : `Número ${n} indisponível no exemplo`}
+                aria-label={isNumberAvailable(raffle, n) ? `Selecionar número ${n}` : `Número ${n} indisponível`}
                 className={numberClass(n)}
                 onClick={() => toggle(n)}
               >
@@ -95,7 +95,7 @@ export function RaffleDetails({ raffle }: { raffle: Raffle }) {
           >
             Continuar para pagamento <ChevronRight size={16} />
           </button>
-          <small className="demo-note">Demonstração: os números indisponíveis são dados de exemplo. A seleção não reserva números nem confirma participação oficial.</small>
+          <small className="demo-note">A seleção é reservada pelo backend quando o pedido de pagamento é criado.</small>
         </aside>
       </div>
     </>

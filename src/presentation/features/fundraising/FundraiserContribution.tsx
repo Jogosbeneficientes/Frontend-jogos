@@ -33,7 +33,7 @@ export function FundraiserContribution({ fundraiser }: { fundraiser: Fundraiser 
   const form = useParticipantForm();
   const checkout = useCheckout();
 
-  const closed = isClosed(fundraiser.closesAt);
+  const closed = isClosed(fundraiser.closesAt) || fundraiser.purchasable === false;
   const amount = resolveDonationAmount(preset, custom);
   const amountIsValid = isValidDonationAmount(amount);
   const shownAmount = Number.isFinite(amount) ? amount : 0;
@@ -61,7 +61,7 @@ export function FundraiserContribution({ fundraiser }: { fundraiser: Fundraiser 
               <span><b>{formatDate(fundraiser.closesAt)}</b><small><CalendarDays size={10} /> {closed ? 'Encerrada em' : 'Encerra em'}</small></span>
             </div>
             <ProgressBar value={fundraiserProgress(fundraiser)} label="da meta" />
-            <small className="demo-note">Valores demonstrativos: o total arrecadado só será atualizado quando houver integração com pagamento.</small>
+            <small className="demo-note">A arrecadação é atualizada pelo backend após a confirmação do pagamento.</small>
           </div>
         </article>
 

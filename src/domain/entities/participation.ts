@@ -16,11 +16,26 @@ export interface Participation {
   email: string;
   total: number;
   numbers?: number[];
+  cartelaIds?: number[];
   createdAt: string;
 }
 
 export function isValidParticipation(value: unknown): value is Participation {
   if (!value || typeof value !== 'object') return false;
-  const total = Number((value as { total?: unknown }).total);
-  return Number.isFinite(total) && total > 0;
+  const participation = value as Partial<Participation>;
+  const validNumbers = (items: unknown): boolean =>
+    Array.isArray(items) && items.every((item) => Number.isSafeInteger(item) && item > 0);
+
+  return (participation.type === 'raffle' || participation.type === 'donation' || participation.type === 'bingo')
+    && typeof participation.campaignId === 'string'
+    && participation.campaignId.length > 0
+    && typeof participation.campaignName === 'string'
+    && typeof participation.participantName === 'string'
+    && typeof participation.email === 'string'
+    && Number.isFinite(participation.total)
+    && (participation.total ?? 0) > 0
+    && typeof participation.createdAt === 'string'
+    && !Number.isNaN(Date.parse(participation.createdAt))
+    && (participation.numbers === undefined || validNumbers(participation.numbers))
+    && (participation.cartelaIds === undefined || validNumbers(participation.cartelaIds));
 }

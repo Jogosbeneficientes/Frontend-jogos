@@ -1,16 +1,20 @@
 # Casa São Domingos Sávio — Jogos Beneficentes (Next.js)
 
-Front-end em **Next.js (App Router) + TypeScript**, organizado em camadas seguindo os princípios **SOLID**.
-Projeto demonstrativo: não há API, banco, autenticação nem cobrança Pix reais. Rifas e vaquinhas criadas pelo usuário ficam salvas no `localStorage` do navegador.
+Front-end em **Next.js (App Router) + TypeScript**, organizado em camadas seguindo os princípios **SOLID**. O catálogo público e o checkout usam a API do backend; campanhas compráveis, reservas e cobranças são controladas pelo backend.
 
 ## Executar
 ```bash
 npm install
-npm run dev        # http://localhost:3000
+npm run dev
+npm test
 npm run typecheck
 npm run build && npm start
 ```
 Requer Node.js 18.18+ (recomendado 20+).
+
+O backend usa a porta `3000`; o frontend inicia por padrão na `3001`. Não inicie o Next.js na porta `3000`, pois `NEXT_PUBLIC_API_URL` aponta para a API nessa porta.
+
+`npm test` executa testes automatizados de renderização da interface da página inicial, incluindo dados da API e indisponibilidade do backend.
 
 ## Arquitetura
 
@@ -41,50 +45,51 @@ O `domain` não importa nada de React, Next ou storage.
 - Server: `app/*/page.tsx`, `HomeView`, `RafflesView`, `RaffleCard`, `BingoView`, `Footer`.
 - Client (`'use client'`): telas com estado/interação — `RaffleDetails`, `BingoDetails`, `FundraisingView`, `PaymentView`, `Header`.
 
-## Como ligar a API real
-1. Crie `src/infrastructure/repositories/http-raffle-repository.ts` implementando `RaffleRepository` (use `process.env.NEXT_PUBLIC_API_URL`).
-2. Troque a instância em `src/infrastructure/container.ts`.
-Nenhum outro arquivo precisa mudar. Para pagamento real, crie um `PaymentGateway` no domínio e um caso de uso `CreatePixCharge`.
+## API e ambiente
+Configure `NEXT_PUBLIC_API_URL` no `.env.local` com a URL base do backend, por exemplo `http://localhost:3000/api/v1`. Para acesso via ngrok, use a URL HTTPS atual do túnel terminando em `/api/v1`. Essa variável é somente o endereço público da API, não uma credencial.
+
+A página inicial consulta `GET /resumo` no backend e apresenta arrecadação total, quantidade de campanhas ativas e a vaquinha em destaque. Se a API falhar, a interface informa que os indicadores estão indisponíveis em vez de mostrar valores de demonstração.
 
 
 ## Rifas e vaquinhas (cadastro, listagem e contribuição)
 
 | Rota | O que faz |
 |---|---|
-| `/rifas` | Listagem dinâmica + botão **Criar nova rifa** |
-| `/rifas/nova` | Formulário de cadastro (título, imagem, descrição, prêmio e detalhes, valor, nº de números, encerramento, sorteio, contato) |
+| `/rifas` | Lista as rifas ativas do backend |
 | `/rifas/[id]` | Detalhes e escolha de números |
-| `/vaquinha` | Listagem dinâmica + botão **Criar vaquinha** |
-| `/vaquinha/nova` | Formulário de cadastro (nome, imagem, descrição, finalidade, meta, encerramento) |
-| `/vaquinha/[id]` | Tela de contribuição da vaquinha escolhida (a antiga tela "Vaquinha solidária" virou a vaquinha `vaquinha-solidaria`) |
-| `/pagamento` | Resumo + campanha escolhida + botão **Gerar pagamento Pix** |
+| `/vaquinha` | Lista as vaquinhas ativas do backend |
+| `/vaquinha/[id]` | Detalhes e contribuição da vaquinha escolhida |
+| `/bingo` | Lista bingos com vendas abertas no backend |
+| `/bingo/[id]` | Consulta cartelas disponíveis e seleciona as desejadas |
+| `/pagamento` | Cria o pedido no backend e exibe o QR Code Pix dinâmico |
+| `/` | Exibe os indicadores públicos retornados por `GET /resumo` |
 
-- **Persistência:** `LocalStorageRaffleRepository` e `LocalStorageFundraiserRepository` (chaves `jb:raffles:v1` e `jb:fundraisers:v1`). Para usar uma API, troque-os no `container.ts`; telas e casos de uso não mudam.
-- **Imagens:** reduzidas no navegador (máx. 1200 px, JPEG) antes de salvar. Sem imagem, usa-se uma imagem padrão do projeto.
-- **Validação:** regras em `domain/validators`, aplicadas pelos casos de uso `CreateRaffle`/`CreateFundraiser` (erros aparecem por campo).
-- **Rifa/vaquinha encerrada** (data passada): selo "Encerrada" e participação bloqueada.
+- As telas públicas leem campanhas e disponibilidade do backend. Campanhas demonstrativas salvas localmente ou no antigo módulo Supabase não podem ser compradas pelo checkout integrado.
+- A criação/gestão de campanhas usa as rotas administrativas protegidas do backend. Os antigos formulários locais e repositórios com seeds foram removidos; as APIs Next antigas de bingo permanecem como respostas HTTP 410 para compatibilidade, sem consultar Supabase.
+- A cobrança Pix e os dados da participação ficam salvos na sessão atual do navegador para permitir retomar a consulta após recarregar a página. O CPF é solicitado na tela de pagamento e permanece somente em memória durante o envio; não é gravado na sessão. O armazenamento de sessão não substitui a consulta de status ao backend.
 
-## Pagamento — o que ainda depende de serviços externos
-O front-end está pronto (`PaymentGateway` → `HttpPaymentGateway` → `POST /api/payments`), mas **não há cobrança real**:
-1. Escolher um provedor Pix e obter credenciais; definir `PAYMENT_PROVIDER` e `PAYMENT_API_KEY` em `.env.local` (somente servidor).
-2. Implementar o adaptador em `src/app/api/payments/route.ts` (hoje responde 501 e a tela mostra "pagamento ainda não configurado").
-3. Criar um webhook de confirmação e um backend/banco para atualizar **arrecadado** e **números vendidos** — hoje esses valores não mudam após uma contribuição.
-4. Para reserva de números sem conflito entre pessoas, é necessário backend (ver recomendação de Redis/fila).
+## Pagamento Pix
+O checkout chama o backend (`POST /api/v1/pedidos`), que reserva os itens, cria a cobrança no provedor configurado e devolve o QR Code Pix. Com Asaas, o total do pedido precisa ser de pelo menos R$ 5,00; o backend rejeita valores menores antes de persistir o pedido. Enquanto o pedido estiver pendente, a interface consulta periodicamente seu status usando o token de consulta do próprio pedido. A confirmação e a liberação de reservas são responsabilidade do webhook e dos serviços do backend.
+
+Configure `NEXT_PUBLIC_API_URL` com a URL base do backend, por exemplo `http://localhost:3000/api/v1`. Para acesso através de um túnel, use a URL HTTPS pública do backend e mantenha `/api/v1` no final.
+
+As credenciais do provedor **não pertencem ao frontend**. No `.env` do backend, configure:
+
+- `PIX_PROVIDER=asaas`
+- `ASAAS_API_URL=https://api-sandbox.asaas.com/v3` para sandbox, ou a URL de produção
+- `ASAAS_API_KEY` com a chave privada da conta Asaas
+- `ASAAS_WEBHOOK_TOKEN` com o token configurado no webhook Asaas
+
+Não configure `PAYMENT_API_KEY`, `ASAAS_API_KEY` ou qualquer chave privada com prefixo `NEXT_PUBLIC_`. O frontend usa somente a URL pública da API.
+
+O endpoint público `GET /api/v1/pagamentos/configuracao` informa qual provedor está selecionado, sem revelar chaves. Quando Asaas está selecionado, o estado da conta vem como `nao_verificada`: a API não testa previamente a existência de chave Pix; um erro de configuração do Asaas é informado no checkout.
 
 
-## Módulo Bingo — reservas compartilhadas
-
-O módulo `/bingo` foi ampliado com cadastro (`/bingo/novo`), catálogo e grade por sessão. A disponibilidade é consultada periodicamente pela API, e a reserva em lote é feita por uma função PostgreSQL transacional. A constraint `UNIQUE (bingo_id, card_number)` impede que o mesmo cartão seja gravado duas vezes, mesmo em requisições simultâneas.
-
-### Configuração obrigatória para ativar o Bingo compartilhado
-1. Crie um projeto Supabase (PostgreSQL).
-2. Execute `supabase/bingo-schema.sql` no SQL Editor do projeto.
-3. Copie a Project URL para `SUPABASE_URL` e a chave `service_role` para `SUPABASE_SERVICE_ROLE_KEY` em `.env.local`. **A service role key é secreta e nunca deve receber prefixo `NEXT_PUBLIC_`.**
-4. Reinicie o Next.js. Sem essas variáveis, as rotas do Bingo respondem com HTTP 503 — não há fallback local que simule disponibilidade compartilhada.
-
-### Estados e limites conhecidos
-- A grade distingue cartões livres, selecionados localmente, ocupados por terceiros e reservas do próprio participante.
-- O botão de confirmação cria uma reserva `reserved` persistente; não significa que houve pagamento. O schema prevê `confirmed`, `paid` e `expired` para integração posterior.
-- A reserva não expira automaticamente nesta versão; portanto, uma reserva só deve ser liberada por uma rotina administrativa segura que atualize seu status para `expired`.
-- A atualização da grade ocorre por consulta periódica (3 segundos nos detalhes; 5 segundos no catálogo), não por WebSocket.
-- Este repositório não possui autenticação de usuários nem controle de permissões administrativas. O token de participante é um identificador de navegador, não prova de identidade. Antes de publicar, proteja a criação de bingos e a gestão/liberação de reservas com autenticação e autorização no servidor, e implemente webhook do provedor de pagamento para marcar cartões como `paid`.
+## Responsabilidades e segurança
+- A chave Asaas e o token de webhook ficam somente no `.env` do backend (`ASAAS_API_KEY`, `ASAAS_WEBHOOK_TOKEN`); nunca use prefixo `NEXT_PUBLIC_` para segredos.
+- `PIX_PROVIDER=asaas` habilita cobrança real no backend. `PIX_PROVIDER=mock` serve apenas para desenvolvimento e o frontend não o apresenta como Pix pagável.
+- O backend cria pedidos, reserva números/cartelas, valida o webhook e atualiza pagamentos. O navegador recebe somente QR Code/copia-e-cola, valor e token de consulta do pedido.
+- O CPF é solicitado no checkout, validado no frontend e novamente no backend, e enviado junto à criação do pedido para o Asaas.
+- O frontend não mantém autenticação administrativa. Use as rotas `/api/v1/admin/*` com um token admin válido para cadastrar campanhas reais.
+- O frontend envia somente para a API HTTPS configurada em `NEXT_PUBLIC_API_URL`; publique-o com TLS e aplique HSTS na camada que termina HTTPS. O Next adiciona `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` e `Permissions-Policy`.
+- O backend aplica limites de requisição por IP e retorna HTTP 429 quando excedidos; configure `TRUST_PROXY_HOPS` no backend conforme o número de proxies que encaminham a requisição.

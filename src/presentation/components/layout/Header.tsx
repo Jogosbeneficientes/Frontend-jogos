@@ -26,15 +26,21 @@ export function Header() {
       </Link>
 
       <button
+        type="button"
         className="mobile-toggle"
         onClick={() => setOpen(!open)}
         aria-label={open ? 'Fechar menu' : 'Abrir menu'}
         aria-expanded={open}
+        aria-controls="primary-navigation"
       >
         {open ? <X /> : <Menu />}
       </button>
 
-      <nav className={open ? 'campaign-nav open' : 'campaign-nav'}>
+      <nav
+        id="primary-navigation"
+        aria-label="Navegação principal"
+        className={open ? 'campaign-nav open' : 'campaign-nav'}
+      >
         {NAV_ITEMS.map(({ href, label, icon: Icon }) => (
           <Link
             key={href}

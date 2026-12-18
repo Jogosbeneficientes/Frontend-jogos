@@ -12,6 +12,7 @@ export interface Fundraiser {
   /** Data de encerramento (AAAA-MM-DD). */
   closesAt: string;
   createdAt: string;
+  purchasable?: boolean;
 }
 
 export const fundraiserProgress = (f: Fundraiser): number =>

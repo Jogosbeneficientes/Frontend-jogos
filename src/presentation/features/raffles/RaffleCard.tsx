@@ -7,7 +7,7 @@ import { formatDate } from '@/shared/lib/date';
 import { ProgressBar } from '@/presentation/components/ui/ProgressBar';
 
 export function RaffleCard({ raffle }: { raffle: Raffle }) {
-  const closed = isClosed(raffle.closesAt);
+  const closed = isClosed(raffle.closesAt) || raffle.purchasable === false;
   return (
     <article className="raffle-card">
       <div className="raffle-photo">

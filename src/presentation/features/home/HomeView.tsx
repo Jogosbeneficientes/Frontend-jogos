@@ -1,11 +1,8 @@
+import React from 'react';
 import Link from 'next/link';
 import { ChevronRight, Grid3X3, HandHeart, Ticket } from 'lucide-react';
-
-const QUICK_STATS = [
-  { icon: Ticket, title: 'Rifas solidárias', subtitle: 'Prêmios e participação' },
-  { icon: Grid3X3, title: 'Bingo beneficente', subtitle: 'Diversão com propósito' },
-  { icon: HandHeart, title: 'Vaquinha', subtitle: 'Contribua com a causa' },
-];
+import { container } from '@/infrastructure/container';
+import { HomeIndicators } from './HomeIndicators';
 
 const ACTIONS = [
   { href: '/rifas', icon: Ticket, tone: 'blue-bg', title: 'Rifas', text: 'Escolha seus números e concorra aos prêmios disponíveis.', cta: 'Conhecer rifas' },
@@ -13,7 +10,14 @@ const ACTIONS = [
   { href: '/bingo', icon: Grid3X3, tone: 'orange-bg', title: 'Bingo', text: 'Participe do bingo beneficente e acompanhe sua cartela.', cta: 'Ver bingo' },
 ];
 
-export function HomeView() {
+export async function HomeView() {
+  let summary = null;
+  try {
+    summary = await container.getPlatformSummary.execute();
+  } catch (error) {
+    console.error('Falha ao carregar os indicadores da página inicial:', error);
+  }
+
   return (
     <div className="home-page">
       <section className="home-hero home-hero-photo">
@@ -30,14 +34,7 @@ export function HomeView() {
         </div>
       </section>
 
-      <div className="quick-stats">
-        {QUICK_STATS.map(({ icon: Icon, title, subtitle }) => (
-          <div key={title}>
-            <Icon />
-            <span><b>{title}</b><small>{subtitle}</small></span>
-          </div>
-        ))}
-      </div>
+      <HomeIndicators summary={summary} />
 
       <section className="section-block">
         <div className="section-heading">

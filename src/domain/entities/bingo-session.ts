@@ -12,9 +12,18 @@ export interface BingoSession {
   drawTime: string;
   prizes: string;
   rules: string;
-  status: 'Aberto' | 'Encerrado' | 'Finalizado';
+  status: 'Aberto' | 'Em andamento' | 'Encerrado';
   availableCount?: number;
   reservedCount?: number;
+  purchasable?: boolean;
+  streamUrl?: string;
+  cartelas?: BingoCard[];
+}
+
+export interface BingoCard {
+  id: number;
+  numeros: number[];
+  status: 'disponivel' | 'reservada' | 'vendida';
 }
 export const listBoardNumbers = (session: BingoSession): number[] =>
   Array.from({ length: session.boardSize }, (_, i) => i + 1);

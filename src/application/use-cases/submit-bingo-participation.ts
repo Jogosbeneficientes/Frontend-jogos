@@ -7,15 +7,16 @@ import { createParticipation } from '../services/participation-factory';
 
 export interface SubmitBingoInput {
   session: BingoSession;
-  numbers: number[];
+  cartelaIds: number[];
   participant: ParticipantData;
 }
 
 export class SubmitBingoParticipationUseCase {
   constructor(private readonly writer: ParticipationWriter) {}
 
-  execute({ session, numbers, participant }: SubmitBingoInput): Participation {
+  execute({ session, cartelaIds, participant }: SubmitBingoInput): Participation {
     if (!isValidParticipant(participant)) throw new ValidationError('Informe nome e e-mail válidos.');
+    if (cartelaIds.length === 0) throw new ValidationError('Selecione ao menos uma cartela.');
 
     const participation = createParticipation({
       type: 'bingo',
@@ -23,8 +24,8 @@ export class SubmitBingoParticipationUseCase {
       campaignName: session.name,
       participantName: participant.name.trim(),
       email: participant.email.trim(),
-      total: session.cardPrice,
-      numbers,
+      total: session.cardPrice * cartelaIds.length,
+      cartelaIds,
     });
     this.writer.save(participation);
     return participation;

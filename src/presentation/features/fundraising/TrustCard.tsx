@@ -1,6 +1,6 @@
 import { CheckCircle2, ShieldCheck } from 'lucide-react';
 
-const TRUST_POINTS = ['Processo demonstrativo e transparente', 'Apoio voluntário', 'Solidariedade que transforma'];
+const TRUST_POINTS = ['Pagamento processado pelo servidor', 'Confirmação via provedor Pix', 'Solidariedade que transforma'];
 
 export function TrustCard() {
   return (

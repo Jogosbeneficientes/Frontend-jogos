@@ -20,13 +20,19 @@ export interface Raffle {
   drawInfo?: string;
   organizerContact?: string;
   createdAt: string;
+  purchasable?: boolean;
+  unavailableNumbers?: number[];
 }
 
 export const soldPercentage = (raffle: Raffle): number =>
   Math.round((raffle.sold / raffle.total) * 100);
 
 /** No modelo demonstrativo, os primeiros `sold` números já estão vendidos. */
-export const isNumberAvailable = (raffle: Raffle, n: number): boolean => n > raffle.sold;
+export const isNumberAvailable = (raffle: Raffle, n: number): boolean => {
+  if (raffle.purchasable === false) return false;
+  if (raffle.unavailableNumbers) return !raffle.unavailableNumbers.includes(n);
+  return n > raffle.sold;
+};
 
 export const listRaffleNumbers = (raffle: Raffle): number[] =>
   Array.from({ length: raffle.total }, (_, i) => i + 1);

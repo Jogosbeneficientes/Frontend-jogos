@@ -26,9 +26,12 @@ export function OrderSummary({ participation, campaign }: { participation: Parti
           {participation.numbers && participation.numbers.length > 0 && (
             <div className="summary-line"><span>Números selecionados</span><b>{participation.numbers.join(', ')}</b></div>
           )}
+          {participation.cartelaIds && participation.cartelaIds.length > 0 && (
+            <div className="summary-line"><span>Cartelas selecionadas</span><b>{participation.cartelaIds.join(', ')}</b></div>
+          )}
           <div className="payment-total"><span>Valor total</span><b>{formatCurrency(participation.total)}</b></div>
           <div className="demo-note">
-            Pedido demonstrativo criado em {participation.createdAt ? new Date(participation.createdAt).toLocaleString('pt-BR') : 'esta sessão'}.
+            Pedido preparado em {participation.createdAt ? new Date(participation.createdAt).toLocaleString('pt-BR') : 'esta sessão'}.
           </div>
         </>
       ) : (

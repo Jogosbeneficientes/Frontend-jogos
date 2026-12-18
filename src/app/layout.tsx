@@ -31,8 +31,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ToastProvider>
           <div className="campaign-app">
             <Header />
-            <main className="campaign-main">{children}</main>
-            <Footer />
+            <div className="campaign-content">
+              <main className="campaign-main">{children}</main>
+              <Footer />
+            </div>
           </div>
         </ToastProvider>
       </body>

@@ -1,7 +1,6 @@
 'use client';
 
-import Link from 'next/link';
-import { Plus, ShieldCheck } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
 import { PageHeading } from '@/presentation/components/ui/PageHeading';
 import { CardGridSkeleton, StateMessage } from '@/presentation/components/ui/StateViews';
 import { useFundraisers } from '@/presentation/hooks/use-fundraisers';
@@ -15,12 +14,11 @@ export function FundraisersView() {
       <PageHeading
         eyebrow="SUA AJUDA É IMPORTANTE"
         title="Vaquinhas solidárias"
-        description="Escolha uma campanha e contribua com o valor que quiser. Toda ajuda é bem-vinda."
-        action={<Link href="/vaquinha/nova" className="btn btn-primary btn-lg"><Plus size={16} /> Criar vaquinha</Link>}
+        description="Escolha uma campanha cadastrada no servidor e contribua com o valor que quiser."
       />
       <div className="notice-line">
         <ShieldCheck size={18} />
-        <span>Valores de meta e arrecadação exibidos são demonstrativos até a integração com um provedor de pagamento.</span>
+        <span>O valor arrecadado é atualizado pelo backend após a confirmação do pagamento.</span>
       </div>
 
       {loading ? (
@@ -32,9 +30,7 @@ export function FundraisersView() {
           {fundraisers.map((f) => <FundraiserCard key={f.id} fundraiser={f} />)}
         </div>
       ) : (
-        <StateMessage kind="empty" title="Nenhuma vaquinha cadastrada ainda.">
-          <Link href="/vaquinha/nova" className="btn btn-primary"><Plus size={16} /> Criar vaquinha</Link>
-        </StateMessage>
+        <StateMessage kind="empty" title="Nenhuma vaquinha disponível no servidor." />
       )}
     </>
   );
